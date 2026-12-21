@@ -33,12 +33,20 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [selectedImgIndex, setSelectedImgIndex] = useState(0);
   const [qty, setQty] = useState(1);
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
+  const [imageZoom, setImageZoom] = useState(1);
+  const [imageOffset, setImageOffset] = useState({ x: 0, y: 0 });
 
   // Swipe / Drag state
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
   const isDragging = useRef<boolean>(false);
+  const pinchStartDistance = useRef<number | null>(null);
+  const pinchStartZoom = useRef(1);
+  const panStartPoint = useRef<{ x: number; y: number } | null>(null);
+  const panStartOffset = useRef({ x: 0, y: 0 });
+  const isViewerDragging = useRef(false);
+  const didViewerDrag = useRef(false);
   const thumbnailsContainerRef = useRef<HTMLDivElement | null>(null);
   const activeThumbnailRef = useRef<HTMLButtonElement | null>(null);
   const images = product?.images && product.images.length > 0 ? product.images : [];
@@ -64,6 +72,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         inline: "center",
       });
     }
+  }, [selectedImgIndex]);
+
+  useEffect(() => {
+    setImageZoom(1);
+    setImageOffset({ x: 0, y: 0 });
   }, [selectedImgIndex]);
 
   useEffect(() => {
@@ -134,6 +147,112 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     touchStartX.current = null;
     touchStartY.current = null;
     touchEndX.current = null;
+  };
+
+  const handleViewerTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length >= 2) {
+      e.preventDefault();
+      const first = e.touches[0];
+      const second = e.touches[1];
+      pinchStartDistance.current = Math.hypot(
+        first.clientX - second.clientX,
+        first.clientY - second.clientY
+      );
+      pinchStartZoom.current = imageZoom;
+      touchStartX.current = null;
+      touchEndX.current = null;
+      return;
+    }
+
+    if (imageZoom > 1) {
+      const touch = e.touches[0];
+      panStartPoint.current = { x: touch.clientX, y: touch.clientY };
+      panStartOffset.current = imageOffset;
+      return;
+    }
+
+    handleTouchStart(e);
+  };
+
+  const handleViewerTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length >= 2 && pinchStartDistance.current !== null) {
+      e.preventDefault();
+      const first = e.touches[0];
+      const second = e.touches[1];
+      const distance = Math.hypot(
+        first.clientX - second.clientX,
+        first.clientY - second.clientY
+      );
+      const nextZoom = Math.min(4, Math.max(1, pinchStartZoom.current * distance / pinchStartDistance.current));
+      setImageZoom(nextZoom);
+      if (nextZoom === 1) setImageOffset({ x: 0, y: 0 });
+      return;
+    }
+
+    if (imageZoom > 1 && panStartPoint.current && e.touches.length === 1) {
+      e.preventDefault();
+      const touch = e.touches[0];
+      setImageOffset({
+        x: panStartOffset.current.x + touch.clientX - panStartPoint.current.x,
+        y: panStartOffset.current.y + touch.clientY - panStartPoint.current.y,
+      });
+      return;
+    }
+
+    handleTouchMove(e);
+  };
+
+  const handleViewerTouchEnd = (e: React.TouchEvent) => {
+    if (pinchStartDistance.current !== null) {
+      pinchStartDistance.current = null;
+      panStartPoint.current = null;
+      touchStartX.current = null;
+      touchEndX.current = null;
+      return;
+    }
+
+    panStartPoint.current = null;
+    if (imageZoom === 1) handleTouchEnd(e);
+  };
+
+  const changeImageZoom = (amount: number) => {
+    const nextZoom = Math.min(4, Math.max(1, imageZoom + amount));
+    setImageZoom(nextZoom);
+    if (nextZoom === 1) setImageOffset({ x: 0, y: 0 });
+  };
+
+  const handleViewerMouseDown = (e: React.MouseEvent<HTMLImageElement | HTMLDivElement>) => {
+    if (imageZoom <= 1 || e.button !== 0) return;
+    e.preventDefault();
+    isViewerDragging.current = true;
+    didViewerDrag.current = false;
+    panStartPoint.current = { x: e.clientX, y: e.clientY };
+    panStartOffset.current = imageOffset;
+  };
+
+  const handleViewerMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isViewerDragging.current || !panStartPoint.current) return;
+    e.preventDefault();
+    const deltaX = e.clientX - panStartPoint.current.x;
+    const deltaY = e.clientY - panStartPoint.current.y;
+    if (Math.hypot(deltaX, deltaY) > 3) didViewerDrag.current = true;
+    setImageOffset({
+      x: panStartOffset.current.x + deltaX,
+      y: panStartOffset.current.y + deltaY,
+    });
+  };
+
+  const handleViewerMouseUp = () => {
+    isViewerDragging.current = false;
+    panStartPoint.current = null;
+  };
+
+  const handleViewerClick = () => {
+    if (didViewerDrag.current) {
+      didViewerDrag.current = false;
+      return;
+    }
+    setIsImageViewerOpen(false);
   };
 
   // Mouse drag handlers for desktop swipe
@@ -416,14 +535,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
         {isImageViewerOpen && currentImg && (
           <div
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-3 pb-14 sm:p-8 sm:pb-16"
+            className="fixed inset-0 z-[60] flex items-center justify-center touch-none bg-black/90 p-3 pb-14 sm:p-8 sm:pb-16"
             role="dialog"
             aria-modal="true"
             aria-label={`${product.name} 圖片瀏覽器`}
-            onClick={() => setIsImageViewerOpen(false)}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
+            onClick={handleViewerClick}
+            onMouseMove={handleViewerMouseMove}
+            onMouseUp={handleViewerMouseUp}
+            onTouchStart={handleViewerTouchStart}
+            onTouchMove={handleViewerTouchMove}
+            onTouchEnd={handleViewerTouchEnd}
           >
             <button
               type="button"
@@ -449,11 +570,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <ImageWithFallback
               src={currentImg}
               alt={product.name}
-              className="max-w-full max-h-full object-contain select-none animate-img-fade"
+              className={`max-w-full max-h-full object-contain select-none transition-transform duration-150 ${imageZoom > 1 ? "cursor-grab active:cursor-grabbing" : ""}`}
               fallbackClassName="flex max-w-full max-h-full items-center justify-center text-white"
               iconClassName="w-16 h-16"
-              onClick={() => undefined}
+              onClick={(e) => {
+                e.stopPropagation();
+                didViewerDrag.current = false;
+              }}
               draggable={false}
+              onMouseDown={handleViewerMouseDown}
+              style={{
+                transform: `translate(${imageOffset.x}px, ${imageOffset.y}px) scale(${imageZoom})`,
+                transformOrigin: "center",
+              }}
             />
 
             <button
@@ -471,6 +600,36 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <span className="absolute bottom-3 sm:bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs text-white font-mono">
               {selectedImgIndex + 1} / {images.length}
             </span>
+
+            <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 rounded-sm bg-black/60 p-1 text-white sm:bottom-5 sm:right-6">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  changeImageZoom(-0.5);
+                }}
+                disabled={imageZoom <= 1}
+                className="flex h-9 w-9 items-center justify-center rounded-sm transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="縮小圖片"
+              >
+                <Minus className="h-5 w-5" />
+              </button>
+              <span className="min-w-12 text-center text-xs font-mono" aria-live="polite">
+                {Math.round(imageZoom * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  changeImageZoom(0.5);
+                }}
+                disabled={imageZoom >= 4}
+                className="flex h-9 w-9 items-center justify-center rounded-sm transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label="放大圖片"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
+            </div>
           </div>
         )}
       </div>

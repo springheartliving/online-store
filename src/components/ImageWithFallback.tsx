@@ -8,7 +8,9 @@ interface ImageWithFallbackProps {
   fallbackClassName?: string;
   iconClassName?: string;
   onClick?: () => void;
+  onMouseDown?: React.MouseEventHandler<HTMLImageElement>;
   draggable?: boolean;
+  style?: React.CSSProperties;
 }
 
 export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
@@ -18,13 +20,15 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   fallbackClassName,
   iconClassName,
   onClick,
+  onMouseDown,
   draggable,
+  style,
 }) => {
   const [hasError, setHasError] = useState(false);
 
   if (!src || hasError) {
     return (
-      <div className={fallbackClassName} role="img" aria-label={alt}>
+      <div className={fallbackClassName} role="img" aria-label={alt} style={style}>
         <ImageIcon className={iconClassName} aria-hidden="true" />
       </div>
     );
@@ -37,9 +41,11 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       onClick={onClick}
+      onMouseDown={onMouseDown}
       onContextMenu={(event) => event.preventDefault()}
       draggable={draggable ?? false}
       className={className}
+      style={style}
       loading="lazy"
     />
   );
