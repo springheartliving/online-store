@@ -8,6 +8,7 @@ import {
   Layers,
   ChevronLeft,
   ChevronRight,
+  ZoomIn,
 } from "lucide-react";
 import { Product } from "../types";
 import { formatNTD, formatImageUrl } from "../utils/formatters";
@@ -34,6 +35,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [selectedImgIndex, setSelectedImgIndex] = useState(0);
   const [qty, setQty] = useState(1);
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
+  const [isPortraitImage, setIsPortraitImage] = useState(false);
   const [imageZoom, setImageZoom] = useState(1);
   const [imageOffset, setImageOffset] = useState({ x: 0, y: 0 });
   const contentScrollRef = useRef<HTMLDivElement | null>(null);
@@ -62,6 +64,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       setSelectedImgIndex(0);
       setQty(1);
       setIsImageViewerOpen(false);
+      setIsPortraitImage(false);
       contentScrollRef.current?.scrollTo({ top: 0 });
     }
   }, [product?.id, isOpen]);
@@ -78,6 +81,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   }, [selectedImgIndex]);
 
   useEffect(() => {
+    setIsPortraitImage(false);
     setImageZoom(1);
     setImageOffset({ x: 0, y: 0 });
   }, [selectedImgIndex]);
@@ -317,11 +321,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <h1 id="product-detail-title" className="text-sm font-medium sm:text-base">商品詳情</h1>
         </header>
 
-        <div ref={contentScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div
+          ref={contentScrollRef}
+          className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain"
+          style={{ WebkitOverflowScrolling: "touch" }}
+        >
           {/* 1. Product Image Showcase with Swipe Support */}
           <div className="flex flex-col items-center border-b border-[#E5E2D9] bg-[#F0EEE6] p-4 sm:p-8">
             <div 
-              className="group relative flex h-[min(60vh,480px)] min-h-[260px] w-full max-w-5xl cursor-grab items-center justify-center overflow-hidden rounded-xs border border-[#E5E2D9] bg-white p-4 shadow-xs active:cursor-grabbing sm:h-[min(65vh,640px)] sm:p-8"
+              className={`group relative flex w-full max-w-5xl touch-pan-y cursor-grab items-center justify-center overflow-hidden rounded-xs border border-[#E5E2D9] bg-white p-4 shadow-xs transition-[height] duration-300 active:cursor-grabbing ${isPortraitImage ? "h-[min(55vh,420px)] min-h-[240px]" : "h-[min(42vh,320px)] min-h-[200px]"} sm:h-[min(65vh,640px)] sm:p-8`}
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
@@ -338,8 +346,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 fallbackClassName="flex h-full w-full items-center justify-center text-[#8A8576]"
                 iconClassName="w-12 h-12 text-[#7C8B7C]"
                 onClick={() => setIsImageViewerOpen(true)}
+                onLoad={(event) => {
+                  setIsPortraitImage(event.currentTarget.naturalHeight > event.currentTarget.naturalWidth);
+                }}
                 draggable={false}
               />
+
+              <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-[#2D2D2D]/65 px-2.5 py-1 text-[10px] text-white shadow-sm">
+                <ZoomIn className="h-3.5 w-3.5" />
+                點擊放大
+              </span>
 
               {product.isOnHot && (
                 <span className="absolute top-3 left-3 px-2 py-0.5 text-xs sm:text-sm uppercase font-bold tracking-wider rounded-xs bg-rose-700 text-white">

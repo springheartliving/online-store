@@ -8,6 +8,7 @@ interface ImageWithFallbackProps {
   fallbackClassName?: string;
   iconClassName?: string;
   onClick?: () => void;
+  onLoad?: React.ReactEventHandler<HTMLImageElement>;
   onMouseDown?: React.MouseEventHandler<HTMLImageElement>;
   draggable?: boolean;
   style?: React.CSSProperties;
@@ -20,6 +21,7 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
   fallbackClassName,
   iconClassName,
   onClick,
+  onLoad,
   onMouseDown,
   draggable,
   style,
@@ -39,6 +41,7 @@ export const ImageWithFallback: React.FC<ImageWithFallbackProps> = ({
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
+      onLoad={onLoad}
       onError={() => setHasError(true)}
       onClick={onClick}
       onMouseDown={onMouseDown}
