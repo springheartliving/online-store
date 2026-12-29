@@ -45,7 +45,7 @@
 }
 
 .thumbnail-scroll {
-  touch-action: pan-x;
+  touch-action: pan-x pan-y;
 }
 
 @media (max-width: 639px) {

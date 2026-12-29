@@ -329,7 +329,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           {/* 1. Product Image Showcase with Swipe Support */}
           <div className="flex flex-col items-center border-b border-[#E5E2D9] bg-[#F0EEE6] p-4 sm:p-8">
             <div 
-              className={`group relative flex w-full max-w-5xl touch-pan-y cursor-grab items-center justify-center overflow-hidden rounded-xs border border-[#E5E2D9] bg-white p-4 shadow-xs transition-[height] duration-300 active:cursor-grabbing ${isPortraitImage ? "h-[min(55vh,420px)] min-h-[240px]" : "h-[min(42vh,320px)] min-h-[200px]"} sm:h-[min(65vh,640px)] sm:p-8`}
+              className={`group relative flex w-full max-w-5xl touch-pan-y cursor-grab items-center justify-center overflow-hidden rounded-xs border border-[#E5E2D9] bg-white p-4 shadow-xs transition-[height] duration-300 active:cursor-grabbing ${isPortraitImage ? "h-[min(40vh,300px)] min-h-[200px]" : "h-[min(42vh,320px)] min-h-[200px]"} sm:h-[min(65vh,640px)] sm:p-8`}
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
