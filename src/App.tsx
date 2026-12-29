@@ -120,17 +120,48 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const baseUrl = (import.meta as any).env?.BASE_URL || "/";
-    const productPathPrefix = `${baseUrl}product/`;
-    const pathSlug = window.location.pathname.startsWith(productPathPrefix)
-      ? decodeURIComponent(window.location.pathname.slice(productPathPrefix.length).replace(/\/$/, ""))
-      : "";
-    const productKey = new URLSearchParams(window.location.search).get("product") || pathSlug;
-    if (!productKey) return;
-    const sharedProduct = products.find((product) => product.sku === productKey)
-      || products.find((product) => product.slug === productKey || String(product.id) === productKey);
-    if (sharedProduct) setSelectedProductForDetail(sharedProduct);
+    if (products.length === 0) return;
+
+    const syncProductFromLocation = () => {
+      const baseUrl = (import.meta as any).env?.BASE_URL || "/";
+      const productPathPrefix = `${baseUrl}product/`;
+      const pathSlug = window.location.pathname.startsWith(productPathPrefix)
+        ? decodeURIComponent(window.location.pathname.slice(productPathPrefix.length).replace(/\/$/, ""))
+        : "";
+      const productKey = new URLSearchParams(window.location.search).get("product") || pathSlug;
+      const sharedProduct = products.find((product) => product.sku === productKey)
+        || products.find((product) => product.slug === productKey || String(product.id) === productKey);
+
+      setSelectedProductForDetail(sharedProduct ?? null);
+    };
+
+    syncProductFromLocation();
+    window.addEventListener("popstate", syncProductFromLocation);
+    return () => window.removeEventListener("popstate", syncProductFromLocation);
   }, [products]);
+
+  const handleOpenProductDetail = (product: Product) => {
+    const baseUrl = (import.meta as any).env?.BASE_URL || "/";
+    const productPath = `${baseUrl}product/${encodeURIComponent(product.slug || String(product.id))}`;
+
+    window.history.pushState(
+      { ...window.history.state, __productDetailEntry: true },
+      "",
+      productPath
+    );
+    setSelectedProductForDetail(product);
+  };
+
+  const handleCloseProductDetail = () => {
+    if (window.history.state?.__productDetailEntry) {
+      window.history.back();
+      return;
+    }
+
+    const baseUrl = (import.meta as any).env?.BASE_URL || "/";
+    window.history.replaceState(null, "", baseUrl);
+    setSelectedProductForDetail(null);
+  };
 
   // Cart operations
   const handleAddToCart = (product: Product, quantity: number = 1) => {
@@ -534,7 +565,7 @@ export default function App() {
                 canViewPv={canViewPv}
                 inCartCount={inCartCountMap[product.id] || 0}
                 onAddToCart={handleAddToCart}
-                onQuickView={setSelectedProductForDetail}
+                onQuickView={handleOpenProductDetail}
               />
             ))}
           </div>
@@ -594,7 +625,7 @@ export default function App() {
         product={selectedProductForDetail}
         isOpen={Boolean(selectedProductForDetail)}
         canViewPv={canViewPv}
-        onClose={() => setSelectedProductForDetail(null)}
+        onClose={handleCloseProductDetail}
         onAddToCart={handleAddToCart}
         inCartCount={selectedProductForDetail ? inCartCountMap[selectedProductForDetail.id] || 0 : 0}
       />

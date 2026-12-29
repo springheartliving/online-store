@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
   X,
+  ArrowLeft,
   Minus, 
   Plus, 
   Sparkles,
@@ -35,6 +36,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
   const [imageZoom, setImageZoom] = useState(1);
   const [imageOffset, setImageOffset] = useState({ x: 0, y: 0 });
+  const contentScrollRef = useRef<HTMLDivElement | null>(null);
 
   // Swipe / Drag state
   const touchStartX = useRef<number | null>(null);
@@ -60,6 +62,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       setSelectedImgIndex(0);
       setQty(1);
       setIsImageViewerOpen(false);
+      contentScrollRef.current?.scrollTo({ top: 0 });
     }
   }, [product?.id, isOpen]);
 
@@ -293,29 +296,32 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain p-2 sm:p-4 md:p-6 bg-black/50 backdrop-blur-xs">
-      <div 
+    <div className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden overscroll-contain bg-[#FAF9F6] text-[#2D2D2D]">
+      <div
         id="product-detail-modal"
-        className="relative w-full max-w-2xl bg-[#FAF9F6] border border-[#E5E2D9] rounded-sm overflow-hidden shadow-2xl text-[#2D2D2D] max-h-[92vh] flex flex-col select-none sm:select-auto"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="product-detail-title"
+        className="relative flex h-full w-full flex-col overflow-hidden select-text"
       >
-        {/* Top Header Bar with Close Button */}
-        <div className="absolute top-3 right-3 z-30">
+        <header className="z-30 flex min-h-14 shrink-0 items-center gap-3 border-b border-[#E5E2D9] bg-[#FAF9F6]/95 px-3 shadow-xs backdrop-blur-md sm:px-6">
           <button
             id="close-detail-modal-btn"
             onClick={onClose}
-            className="p-2 rounded-sm bg-white/90 hover:bg-[#F0EEE6] text-[#6E6A5E] hover:text-[#2D2D2D] transition cursor-pointer border border-[#E5E2D9] shadow-xs"
-            aria-label="關閉視窗"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-sm text-[#6E6A5E] transition hover:bg-[#F0EEE6] hover:text-[#2D2D2D]"
+            aria-label="返回商品列表"
+            title="返回"
           >
-            <X className="w-4 h-4" />
+            <ArrowLeft className="h-5 w-5" />
           </button>
-        </div>
+          <h1 id="product-detail-title" className="text-sm font-medium sm:text-base">商品詳情</h1>
+        </header>
 
-        {/* Unified Scrollable Content Area */}
-        <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div ref={contentScrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {/* 1. Product Image Showcase with Swipe Support */}
-          <div className="bg-[#F0EEE6] p-4 sm:p-6 sm:pb-5 border-b border-[#E5E2D9] flex flex-col items-center">
+          <div className="flex flex-col items-center border-b border-[#E5E2D9] bg-[#F0EEE6] p-4 sm:p-8">
             <div 
-              className="relative w-full max-w-md aspect-square max-h-[320px] sm:max-h-[380px] flex items-center justify-center rounded-xs bg-white p-4 sm:p-6 border border-[#E5E2D9] shadow-xs touch-pan-y cursor-grab active:cursor-grabbing group overflow-hidden"
+              className="group relative flex h-[min(60vh,480px)] min-h-[260px] w-full max-w-5xl cursor-grab items-center justify-center overflow-hidden rounded-xs border border-[#E5E2D9] bg-white p-4 shadow-xs active:cursor-grabbing sm:h-[min(65vh,640px)] sm:p-8"
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
@@ -328,7 +334,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 key={`detail-img-${selectedImgIndex}-${currentImg}`}
                 src={currentImg}
                 alt={product.name}
-                className="w-full h-full object-contain cursor-zoom-in animate-img-fade"
+                className="h-full w-full cursor-zoom-in object-contain animate-img-fade"
                 fallbackClassName="flex h-full w-full items-center justify-center text-[#8A8576]"
                 iconClassName="w-12 h-12 text-[#7C8B7C]"
                 onClick={() => setIsImageViewerOpen(true)}
@@ -346,7 +352,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             {images.length > 1 && (
               <div 
                 ref={thumbnailsContainerRef}
-                className="thumbnail-scroll w-full max-w-md mt-3 sm:mt-4 overflow-x-auto py-1 px-1 scroll-smooth"
+                className="thumbnail-scroll mt-3 w-full max-w-5xl overflow-x-auto px-1 py-1 scroll-smooth sm:mt-4"
               >
                 <div className="flex gap-2 w-max min-w-full justify-center px-1 pb-1">
                   {images.map((img, idx) => {
@@ -379,7 +385,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </div>
 
           {/* 2. Product Details & Specifications */}
-          <div className="p-4 sm:p-6 space-y-4 text-[10px] sm:text-sm">
+          <div className="mx-auto max-w-5xl space-y-5 px-4 py-5 text-[10px] sm:px-6 sm:py-8 sm:text-sm">
             {/* SKU, Category & Tags */}
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-2 py-0.5 font-mono rounded-xs bg-white text-[#8A8576] border border-[#E5E2D9]">
@@ -490,47 +496,49 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </div>
         </div>
 
-        {/* 3. Floating / Sticky Bottom Action Bar */}
-        <div className="sticky bottom-0 z-20 bg-[#FAF9F6]/95 backdrop-blur-md border-t border-[#E5E2D9] p-3 sm:p-4 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] flex items-center gap-2 sm:gap-3">
-          {/* Quantity Selector */}
-          <div className="flex items-center bg-white border border-[#E5E2D9] rounded-sm overflow-hidden text-[#2D2D2D] shrink-0 shadow-xs">
+        {/* 3. Sticky Bottom Action Bar */}
+        <div className="z-20 shrink-0 border-t border-[#E5E2D9] bg-[#FAF9F6]/95 p-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur-md sm:p-4">
+          <div className="mx-auto flex max-w-5xl items-center gap-2 sm:gap-3">
+            {/* Quantity Selector */}
+            <div className="flex shrink-0 items-center overflow-hidden rounded-sm border border-[#E5E2D9] bg-white text-[#2D2D2D] shadow-xs">
+              <button
+                type="button"
+                onClick={() => setQty(Math.max(1, qty - 1))}
+                disabled={!product.in_stock}
+                className="flex h-8 w-7 cursor-pointer items-center justify-center text-xs text-[#8A8576] transition hover:bg-[#F0EEE6] hover:text-[#2D2D2D] disabled:cursor-not-allowed sm:text-sm"
+                aria-label="減少數量"
+              >
+                <Minus className="h-3.5 w-3.5" />
+              </button>
+              <span className="w-7 text-center font-mono text-xs font-bold sm:text-sm">
+                {qty}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQty(qty + 1)}
+                disabled={!product.in_stock}
+                className="flex h-8 w-7 cursor-pointer items-center justify-center text-xs text-[#8A8576] transition hover:bg-[#F0EEE6] hover:text-[#2D2D2D] disabled:cursor-not-allowed sm:text-sm"
+                aria-label="增加數量"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <ProductShareButton product={product} />
+
+            {/* Add to Consultation List Button */}
             <button
-              type="button"
-              onClick={() => setQty(Math.max(1, qty - 1))}
+              id="modal-add-to-quote-btn"
+              onClick={handleAdd}
               disabled={!product.in_stock}
-              className="w-7 h-8 flex items-center justify-center hover:bg-[#F0EEE6] text-[#8A8576] hover:text-[#2D2D2D] transition cursor-pointer text-xs sm:text-sm"
-              aria-label="減少數量"
+              className={`flex h-8 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-sm px-2 text-[11px] font-semibold uppercase tracking-wider shadow-xs transition-all active:scale-98 sm:px-3 sm:text-xs ${product.in_stock ? "bg-[#7C8B7C] text-white hover:bg-[#6A796A]" : "cursor-not-allowed bg-[#D1CEC4] text-[#8A8576]"}`}
             >
-              <Minus className="w-3.5 h-3.5" />
-            </button>
-            <span className="w-7 text-center font-mono text-xs sm:text-sm font-bold">
-              {qty}
-            </span>
-            <button
-              type="button"
-              onClick={() => setQty(qty + 1)}
-              disabled={!product.in_stock}
-              className="w-7 h-8 flex items-center justify-center hover:bg-[#F0EEE6] text-[#8A8576] hover:text-[#2D2D2D] transition cursor-pointer text-xs sm:text-sm"
-              aria-label="增加數量"
-            >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="h-3 w-3 shrink-0" />
+              <span className="truncate">
+                {product.in_stock ? `加入諮詢清單 (${formatNTD(product.price * qty)})` : "暫無供應"}
+              </span>
             </button>
           </div>
-
-          <ProductShareButton product={product} />
-
-          {/* Add to Consultation List Button */}
-          <button
-            id="modal-add-to-quote-btn"
-            onClick={handleAdd}
-            disabled={!product.in_stock}
-            className={`min-w-0 flex-1 h-8 px-2 sm:px-3 rounded-sm text-[11px] sm:text-xs uppercase tracking-wider font-semibold transition-all flex items-center justify-center gap-1.5 shadow-xs active:scale-98 ${product.in_stock ? "cursor-pointer bg-[#7C8B7C] hover:bg-[#6A796A] text-white" : "cursor-not-allowed bg-[#D1CEC4] text-[#8A8576]"}`}
-          >
-            <Plus className="w-3 h-3 shrink-0" />
-            <span className="truncate">
-              {product.in_stock ? `加入諮詢清單 (${formatNTD(product.price * qty)})` : "暫無供應"}
-            </span>
-          </button>
         </div>
 
         {isImageViewerOpen && currentImg && (
