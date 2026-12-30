@@ -496,14 +496,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   <Layers className="w-3.5 h-3.5 text-[#7C8B7C]" />
                   商品規格
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div className="overflow-hidden rounded-xs border border-[#E5E2D9] bg-white text-xs sm:text-sm divide-y divide-[#E5E2D9]">
                   {product.attributes.map((attr, idx) => (
                     <div
                       key={`attr-${idx}-${attr.id || attr.name}`}
-                      className="flex items-center justify-between p-2.5 rounded-xs bg-white border border-[#E5E2D9] text-xs sm:text-sm"
+                      className="flex items-center justify-between gap-3 px-3 py-2"
                     >
-                      <span className="text-[#8A8576] font-medium">{attr.name}</span>
-                      <span className="text-[#2D2D2D] font-mono">{attr.terms.join(", ")}</span>
+                      <span className="shrink-0 font-medium text-[#8A8576]">{attr.name}</span>
+                      <span className="min-w-0 break-words text-right font-mono text-[#2D2D2D]">{attr.terms.join(", ")}</span>
                     </div>
                   ))}
                 </div>
