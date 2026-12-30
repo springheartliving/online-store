@@ -352,7 +352,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 draggable={false}
               />
 
-              <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-[#2D2D2D]/65 px-2.5 py-1 text-[10px] text-white shadow-sm">
+              <span
+                aria-label={`第 ${selectedImgIndex + 1} 張，共 ${images.length} 張，點擊放大`}
+                className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-[#2D2D2D]/65 px-2.5 py-1 text-[10px] text-white shadow-sm"
+              >
+                {images.length > 1 && (
+                  <>
+                    <span>{selectedImgIndex + 1} / {images.length}</span>
+                    <span aria-hidden="true" className="h-3 border-l border-white/40" />
+                  </>
+                )}
                 <ZoomIn className="h-3.5 w-3.5" />
                 點擊放大
               </span>
@@ -365,7 +374,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
 
             {/* Thumbnail list if multiple */}
-            {images.length > 1 && (
+            {canViewPv && images.length > 1 && (
               <div 
                 ref={thumbnailsContainerRef}
                 className="thumbnail-scroll mt-3 w-full max-w-5xl overflow-x-auto px-1 py-1 scroll-smooth sm:mt-4"
